@@ -1,90 +1,75 @@
-# 졸업 프로젝트: 밀도비 추정 & 편향 증폭 모델을 사용하여 소수 그룹 추론을 통한 블랙박스 특징 추출기 편향 완화 기법(CM) 개선
+# DR & AMP: 소수 그룹 추론을 통한 블랙박스 특징 추출기 편향 완화 기법(CM) 개선
 
-이 프로젝트는 **Mitigating biases in blackbox feature extractors for image classification tasks** 논문의 문제점을 인식하고, 문제가 되는 코드를 수정하는 **4인 팀 프로젝트**입니다.
+본 저장소는 **건국대학교 컴퓨터공학부 졸업프로젝트2 (2026-2)** 결과물입니다.
+
+- **팀명:** C4 (3팀)
+- **지도교수:** 홍상우 교수님
+
+| 학번 | 이름 | GitHub |
+|------|------|--------|
+| 202014177 | 김건우 | [@GanoKim](https://github.com/GanoKim) |
+| 202011305 | 변윤제 | [@byunyunje](https://github.com/byunyunje) |
+| 202111871 | 손유성 | [@yusung-053](https://github.com/yusung-053) |
+| 202315319 | 정준형 | [@JeongJunhyeong](https://github.com/JeongJunhyeong) |
 
 ---
 
-## 개요
+## 논문 요약
 
-| 항목 | 내용 |
+NeurIPS 2024 논문 **"Mitigating Biases in Blackbox Feature Extractors for Image Classification Tasks"** 의
+CM(Cluster-based adaptive Margin loss)에서 **K-means clustering 단계를 DR & AMP 기반 소수 그룹 추론으로 교체**했습니다.
+
+원 논문의 CM은 편향 증폭 모델의 특징을 K-means로 묶고, 클러스터별 클래스 비율로 마진을 정해 소수 그룹 샘플에 큰 마진을 주는 방식입니다. 그런데 K-means 클러스터가 실제 소수 그룹을 잘 분리하지 못해, 소수 그룹 샘플의 약 35%가 마진을 제대로 받지 못하고 시드에 따라 결과 편차가 컸습니다.
+
+- **DR (Density Ratio):** train set과 그룹 균형 val의 분포 차이(밀도비)로 train에서 드문 **소수 그룹 후보를 탐색**
+- **AMP (Amplification Model Probability):** bias amplification model이 정답 class에 준 확률로 **후보를 필터링**
+- 두 신호를 **AND로 결합**해 pseudo-bias label을 만들고 CM pipeline에 적용
+
+bias 라벨은 사용하지 않고, 원 논문 CM과 같이 val의 target 라벨만 사용합니다.
+
+### 주요 기능
+
+| 파일 | 기능 |
 |------|------|
-| **기간** | 2026.03 ~ 2026.12 (2학기) |
-| **목표** | 블랙박스 모델의 편향성 완화 및 공정성 및 신뢰성 향상 |
-| **팀 구성** | 4인 |
+| `clusterers.py` | 소수 그룹 추론 백엔드. `DensityRatio`(DR), `DensityRatioAmp`(DR & AMP, 제안 방법), 원 논문 K-means와 대조군을 `--clusterer` 옵션으로 교체 |
+| `run_caml.py` | 마진 손실 학습 → val 기준 모델 선택 → test worst-group / average accuracy 평가를 여러 시드로 반복하고 결과를 `analysis/*.json` 으로 저장 |
+| `extract_features.py` | Waterbirds 이미지를 사전학습 특징 추출기(ResNet-18)에 통과시켜 임베딩을 `data/embeddings/` 에 저장 |
+
+DR은 클래스별 train vs. val 로지스틱 회귀 도메인 분류기(5-fold 교차적합, 사전확률 보정)로 밀도비를 추정하고, AMP는 이미 학습된 편향 증폭 모델을 forward만 하므로 추가 학습이 없습니다. 두 점수의 임계값은 클래스별 1D GMM으로 라벨 없이 자동 결정합니다.
 
 ---
 
-## 출처 및 인용 (Reference)
+## 추천 HW 사양
 
-본 프로젝트는 아래 논문의 코드를 기반으로 개선 및 연구를 진행하고 있습니다.
+(사용한 GPU / CPU 환경)
 
-- **원본 논문:** A. Basu, S. S. Mallick, R. V. Babu. *Mitigating Biases in Blackbox Feature Extractors for Image Classification Tasks.* NeurIPS 2024.
-- **원본 코드:** https://github.com/abhipsabasu/blackbox_bias_mitigation
-- **밀도비 추정 기법:** S. Bickel, M. Brückner, T. Scheffer. *Discriminative Learning for Differing Training and Test Distributions.* ICML 2007.
-
-`utils/`, `models/`, `margin_loss.py`는 원본 코드입니다. 단, `utils/config.py`는 하이퍼파라미터를 바꾸기 쉽도록 구조를 일부 수정했습니다. `clusterers.py`, `run_caml.py`, `extract_features.py`는 팀에서 작성했습니다.
+- **OS:** Windows 10/11 + WSL2 (Ubuntu) 또는 Linux (`pixi.toml` 플랫폼: `linux-64`)
+- **Python:** 3.9 (Pixi로 설치)
+- **GPU:** CUDA 지원 GPU 권장 (없으면 CPU로 동작)
 
 ---
 
-## 개발 환경 구축 가이드 (초기 세팅)
+## Dataset
 
-팀원들은 아래 순서대로 환경을 구축해 주세요. **(Windows 10/11 기준)**
+**Waterbirds** 데이터셋을 사용합니다. ([WILDS](https://wilds.stanford.edu/datasets/) 제공)
 
-### 1. WSL2 및 Ubuntu 설치
+- **다운로드:** (Waterbirds 다운로드 위치)
+- **저장 경로:** `./data/waterbirds_v1.0/` (`extract_features.py`가 WILDS `root_dir='./data'`에서 읽습니다)
 
-Windows에서 리눅스 환경을 사용하기 위해 설치합니다.
+임베딩 추출 결과는 저장소에 포함되어 있으므로, **실험만 재현할 때는 원본 이미지가 필요 없습니다.**
 
-1. **터미널(PowerShell)** 을 관리자 권한으로 실행
-2. 아래 명령어 입력 후 재부팅
-```powershell
-wsl --install
 ```
-
-3. 설치된 **Ubuntu** 를 실행하여 사용자 계정(`ID/PW`) 생성
-
----
-
-### 2. VS Code 연동
-
-1. [VS Code](https://code.visualstudio.com/) 설치 후 **WSL** 확장 프로그램(Microsoft 제작) 설치
-2. Ubuntu 터미널에서 프로젝트 폴더로 이동 후 아래 명령어 입력
-```bash
-code .
+data/embeddings/
+├── waterbirds_resnet18_embeddings/               # train / test 임베딩
+│   └── {train,test}_{feats,targets,bias}.npy
+└── waterbirds_resnet18_val_balanced_embeddings/  # group-balanced val (4그룹 × 133장)
+    └── val_{feats,targets,bias}.npy
 ```
 
 ---
 
-### 3. Pixi (패키지 매니저) 설치
+## 프로젝트 구조
 
-Python 및 라이브러리 관리를 위해 `pixi`를 사용합니다. Ubuntu 터미널에서 실행하세요.
-```bash
-curl -fsSL https://pixi.sh/install.sh | bash
-
-# 설치 후 터미널을 껐다 켜거나 아래 명령어 실행
-source ~/.bashrc
-```
-
----
-
-### 4. GitHub 저장소 클론
-
-Ubuntu 터미널에서 아래 명령어를 순서대로 실행하세요.
-```bash
-# 1. 프로젝트를 저장할 디렉토리로 이동 (예시)
-cd ~
-
-# 2. 저장소 클론
-git clone https://github.com/byunyunje/grad_project.git
-
-# 3. 프로젝트 폴더로 이동
-cd grad_project
-```
-
-> **참고:** 클론 후 `git remote -v` 명령어로 원격 저장소가 정상 연결됐는지 확인할 수 있습니다.
-
----
-
-## 프로젝트 폴더 구조
 ```
 grad_project/
 ├── analysis/                           # 실험 결과 (run_caml.py 출력)
@@ -122,11 +107,26 @@ grad_project/
 
 ---
 
-## 실행 방법 (How to Run)
-```bash
-# 패키지 환경 설치
-pixi install
+## 실행 방법
 
+### 1. 환경 구축
+
+Python 및 라이브러리 관리를 위해 [Pixi](https://pixi.sh)를 사용합니다. (Windows는 WSL2 Ubuntu 터미널에서 실행)
+
+```bash
+# Pixi 설치
+curl -fsSL https://pixi.sh/install.sh | bash
+source ~/.bashrc
+
+# 저장소 클론 및 패키지 설치
+git clone https://github.com/byunyunje/grad_project.git
+cd grad_project
+pixi install
+```
+
+### 2. 실험
+
+```bash
 # 원 논문 CM (k-means)
 pixi run python run_caml.py --clusterer kmeans      --seeds 2411 1 2 3 4 5 6 7 8 9
 
@@ -139,4 +139,28 @@ pixi run python run_caml.py --clusterer dr_and_amp  --seeds 2411 1 2 3 4 5 6 7 8
 # 참고: val bias 라벨 사용 (가정 위반, 목표치)
 pixi run python run_caml.py --clusterer val_bias_lr --seeds 2411 1 2 3 4 5 6 7 8 9
 ```
+
+결과는 `analysis/caml_{clusterer}_K6.json` 에 저장됩니다.
+
 ---
+
+## 측정 결과
+
+| 방법 | worst-group acc. |
+|---|---|
+| CM (원 논문) | 78.75% |
+| DR & AMP (제안) | **84.60%** |
+
+Waterbirds + ResNet-18, GPU, seed 10개 평균
+
+---
+
+## 출처 및 인용
+
+본 프로젝트는 아래 논문의 코드를 기반으로 개선 및 연구를 진행했습니다.
+
+- **원본 논문:** A. Basu, S. S. Mallick, R. V. Babu. *Mitigating Biases in Blackbox Feature Extractors for Image Classification Tasks.* NeurIPS 2024.
+- **원본 코드:** https://github.com/abhipsabasu/blackbox_bias_mitigation
+- **밀도비 추정 기법:** S. Bickel, M. Brückner, T. Scheffer. *Discriminative Learning for Differing Training and Test Distributions.* ICML 2007.
+
+`utils/`, `models/`, `margin_loss.py`는 원본 코드입니다. 단, `utils/config.py`는 하이퍼파라미터를 바꾸기 쉽도록 구조를 일부 수정했습니다. `clusterers.py`, `run_caml.py`, `extract_features.py`는 팀에서 작성했습니다.
