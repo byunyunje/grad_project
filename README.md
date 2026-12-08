@@ -55,7 +55,8 @@ DR은 클래스별 train vs. val 로지스틱 회귀 도메인 분류기(5-fold 
 
 **Waterbirds** 데이터셋을 사용합니다. ([WILDS](https://wilds.stanford.edu/datasets/) 제공)
 
-- **원본 이미지 (참고):** https://nlp.stanford.edu/data/dro/waterbird_complete95_forest2water2.tar.gz
+- **원본 이미지 (참고):** https://nlp.stanford.edu/data/dro/waterbird_complete95_forest2water2.tar.gz (2026/12/8 현재 링크 접속 안됨.)
+- **대체 다운로드 링크 (참고):** https://huggingface.co/datasets/grodino/waterbirds
 
 임베딩 추출 결과는 저장소에 포함되어 있으므로, **실험만 재현할 때는 원본 이미지가 필요 없습니다.**
 
