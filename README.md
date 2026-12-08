@@ -43,9 +43,11 @@ DR은 클래스별 train vs. val 로지스틱 회귀 도메인 분류기(5-fold 
 
 (사용한 GPU / CPU 환경)
 
-- **OS:** Windows 10/11 + WSL2 (Ubuntu) 또는 Linux (`pixi.toml` 플랫폼: `linux-64`)
-- **Python:** 3.9 (Pixi로 설치)
-- **GPU:** CUDA 지원 GPU 권장 (없으면 CPU로 동작)
+- **OS:** Windows 10/11 + WSL2 (Ubuntu) 또는 Linux
+- **Python:** 3.7.11(requirements.txt 참고)
+- **CPU:** AMD 7800X3D
+- **GPU:** NVIDIA RTX 4070 Ti 12GB
+- **RAM:** DDR5 4800MHz 32GB
 
 ---
 
@@ -53,8 +55,7 @@ DR은 클래스별 train vs. val 로지스틱 회귀 도메인 분류기(5-fold 
 
 **Waterbirds** 데이터셋을 사용합니다. ([WILDS](https://wilds.stanford.edu/datasets/) 제공)
 
-- **다운로드:** (Waterbirds 다운로드 위치)
-- **저장 경로:** `./data/waterbirds_v1.0/` (`extract_features.py`가 WILDS `root_dir='./data'`에서 읽습니다)
+- **원본 이미지 (참고):** https://nlp.stanford.edu/data/dro/waterbird_complete95_forest2water2.tar.gz
 
 임베딩 추출 결과는 저장소에 포함되어 있으므로, **실험만 재현할 때는 원본 이미지가 필요 없습니다.**
 
